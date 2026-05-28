@@ -1,0 +1,10 @@
+streamlit
+scikit-learn
+pandas
+requests
+beautifulsoup4
+pymongo
+dnspython
+pillow
+numpy
+scipy

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fake Job Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <div class="container">
+    <h1>🕵️‍♂️ Fake Job Detection System</h1>
+    <p>Analyze job posts, recruiter emails, and image sources for authenticity.</p>
+
+    <div class="card-grid">
+
+      <!-- Job Description -->
+      <div class="card">
+        <h2>💼 Job Description Check</h2>
+        <textarea id="job_description" placeholder="Paste job description here..."></textarea>
+        <button onclick="checkJob()">Detect Job Authenticity</button>
+        <p id="job_result"></p>
+      </div>
+
+      <!-- Email Check -->
+      <div class="card">
+        <h2>📧 Recruiter Email Check</h2>
+        <input type="text" id="email" placeholder="Enter recruiter email...">
+        <button onclick="checkEmail()">Check Email</button>
+        <p id="email_result"></p>
+      </div>
+
+      <!-- Image / URL Check -->
+      <div class="card">
+        <h2>🖼️ Image / URL Authenticity</h2>
+        <input type="text" id="image_url" placeholder="Paste image or job link...">
+        <button onclick="checkImage()">Verify Source</button>
+        <p id="image_result"></p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    async function checkJob() {
+      const desc = document.getElementById("job_description").value;
+      const res = await fetch("/predict", {
+        method: "POST",
+        body: new URLSearchParams({ job_description: desc }),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      const data = await res.json();
+      document.getElementById("job_result").textContent = data.result;
+    }
+
+    async function checkEmail() {
+      const email = document.getElementById("email").value;
+      const res = await fetch("/check_email", {
+        method: "POST",
+        body: new URLSearchParams({ email }),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      const data = await res.json();
+      document.getElementById("email_result").textContent = data.result;
+    }
+
+    async function checkImage() {
+      const url = document.getElementById("image_url").value;
+      const res = await fetch("/check_image", {
+        method: "POST",
+        body: new URLSearchParams({ image_url: url }),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      const data = await res.json();
+      document.getElementById("image_result").textContent = data.result;
+    }
+  </script>
+
+</body>
+</html>
