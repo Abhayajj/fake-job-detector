@@ -7,7 +7,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, accuracy_score
 
-print("\n📦 Loading dataset...")
+print("\n[INFO] Loading dataset...")
 df = pd.read_csv("fake_job_postings.csv")
 
 # Keep only relevant columns
@@ -27,14 +27,29 @@ df['text'] = (
     df['benefits']
 )
 
-# Clean text
+# Clean text helper (identical to app.py)
 def clean_text(text):
-    text = re.sub(r'http\S+', '', text)       # remove URLs
-    text = re.sub(r'[^a-zA-Z ]', '', text)    # keep only letters
+    if not isinstance(text, str):
+        text = ""
     text = text.lower()
+    text = re.sub(r"http\S+|www\.\S+", " ", text)
+    text = re.sub(r"\d+", " ", text)
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
     return text
 
-print("\n🧹 Cleaning text...")
+scam_words = [
+    "pay", "fee", "visa", "processing", "guaranteed", "money",
+    "limited slots", "registration", "charges", "100% job",
+    "abroad", "consultancy", "apply fast", "offer letter",
+    "hiring partner", "deposit", "transfer", "western union"
+]
+
+def has_scam_keyword(s):
+    s = s.lower()
+    return int(any(k in s for k in scam_words))
+
+print("\n[INFO] Cleaning text...")
 df['text'] = df['text'].apply(clean_text)
 
 # Features and labels
@@ -42,23 +57,33 @@ X = df['text']
 y = df['fraudulent']
 
 # Split
-print("\n📊 Splitting dataset...")
+print("\n[INFO] Splitting dataset...")
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
 # TF-IDF
-print("\n🔠 Vectorizing text...")
+print("\n[INFO] Vectorizing text...")
 vectorizer = TfidfVectorizer(stop_words='english', max_features=10000)
 X_train_vec = vectorizer.fit_transform(X_train)
 X_test_vec = vectorizer.transform(X_test)
 
+# Calculate scam_flag columns
+print("\n[INFO] Adding scam keyword feature...")
+scam_flags_train = np.array([has_scam_keyword(text) for text in X_train]).reshape(-1, 1)
+scam_flags_test = np.array([has_scam_keyword(text) for text in X_test]).reshape(-1, 1)
+
+# Stack features
+from scipy.sparse import hstack
+X_train_comb = hstack([X_train_vec, scam_flags_train])
+X_test_comb = hstack([X_test_vec, scam_flags_test])
+
 # Model
-print("\n🤖 Training Logistic Regression model...")
+print("\n[INFO] Training Logistic Regression model (with TF-IDF + Scam Flag)...")
 model = LogisticRegression(max_iter=300)
-model.fit(X_train_vec, y_train)
+model.fit(X_train_comb, y_train)
 
 # Evaluation
-y_pred = model.predict(X_test_vec)
-print("\n✅ Training completed successfully!")
+y_pred = model.predict(X_test_comb)
+print("\n[SUCCESS] Training completed successfully!")
 print(f"\nAccuracy: {accuracy_score(y_test, y_pred):.4f}")
 print("\nClassification Report:")
 print(classification_report(y_test, y_pred))
@@ -69,4 +94,4 @@ with open("model.pkl", "wb") as f:
 with open("vectorizer.pkl", "wb") as f:
     pickle.dump(vectorizer, f)
 
-print("\n💾 Model and vectorizer saved as model.pkl and vectorizer.pkl")
+print("\n[INFO] Model and vectorizer saved as model.pkl and vectorizer.pkl")
